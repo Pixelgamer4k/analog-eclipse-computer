@@ -11,6 +11,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -21,7 +22,12 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.example.analogeclipsecomputer.ui.components.GearDrawer
 import com.example.analogeclipsecomputer.ui.components.GearDrawer.MetalType
 import com.example.analogeclipsecomputer.ui.components.dialDrag
@@ -43,7 +49,9 @@ fun TemperatureScreen(
     val idlerRotation by viewModel.idlerRotation.collectAsState()
 
     // Gyroscope tilt for parallax + reflection
-    val (tiltX, tiltY) = rememberGyroscopeTilt()
+    val tilt = rememberGyroscopeTilt()
+    val tiltX = tilt.first
+    val tiltY = tilt.second
 
     // Left Dial (Celsius)
     val initialAngleC = -135f + ((celsius + 50f) / 150f) * 270f
@@ -91,7 +99,7 @@ fun TemperatureScreen(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        // 1. Header Title (minimal)
+        // Header Title (minimal)
         Text(
             text = "THERMO-DYNAMIC ENGINE",
             style = TextStyle(
@@ -105,7 +113,7 @@ fun TemperatureScreen(
             modifier = Modifier.padding(vertical = 4.dp)
         )
 
-        // 2. Three-gear mechanical system (C - Idler - F)
+        // Three-gear mechanical system (C - Idler - F)
         Row(
             modifier = Modifier
                 .weight(1.0f)
@@ -131,7 +139,6 @@ fun TemperatureScreen(
                     val r = size.width / 2f
                     val scaleR = r - 12.dp.toPx()
 
-                    // Background
                     drawCircle(
                         brush = Brush.radialGradient(
                             colors = listOf(MediumIron, DarkIron, CabinetDark),
@@ -142,7 +149,6 @@ fun TemperatureScreen(
                         center = Offset(cx, cy)
                     )
 
-                    // Celsius Gear
                     GearDrawer.run {
                         drawGear(
                             centerX = cx,
@@ -206,7 +212,6 @@ fun TemperatureScreen(
                     val r = size.width / 2f
                     val scaleR = r - 12.dp.toPx()
 
-                    // Background
                     drawCircle(
                         brush = Brush.radialGradient(
                             colors = listOf(MediumIron, DarkIron, CabinetDark),
@@ -217,7 +222,6 @@ fun TemperatureScreen(
                         center = Offset(cx, cy)
                     )
 
-                    // Fahrenheit Gear
                     GearDrawer.run {
                         drawGear(
                             centerX = cx,
