@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Base application theme using native Android system styling -->
+    <style name="Theme.AnalogEclipseComputer" parent="android:Theme.DeviceDefault.NoActionBar">
+        <item name="android:statusBarColor">#1A120B</item>
+        <item name="android:navigationBarColor">#1A120B</item>
+    </style>
+</resources>
