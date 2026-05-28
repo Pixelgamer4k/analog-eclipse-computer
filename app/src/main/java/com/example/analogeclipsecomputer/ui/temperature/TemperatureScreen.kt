@@ -32,6 +32,7 @@ import com.example.analogeclipsecomputer.ui.components.GearDrawer
 import com.example.analogeclipsecomputer.ui.components.GearDrawer.MetalType
 import com.example.analogeclipsecomputer.ui.components.dialDrag
 import com.example.analogeclipsecomputer.ui.components.rememberDialState
+import com.example.analogeclipsecomputer.ui.components.rememberGyroscopeTilt
 import com.example.analogeclipsecomputer.ui.theme.*
 import kotlin.math.PI
 import kotlin.math.cos
