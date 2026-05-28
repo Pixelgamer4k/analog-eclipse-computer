@@ -26,7 +26,9 @@ object GearDrawer {
         rotationDegrees: Float,
         teethCount: Int,
         spokeCount: Int = 5,
-        metalType: MetalType = MetalType.BRASS
+        metalType: MetalType = MetalType.BRASS,
+        tiltX: Float = 0f,      // Gyroscope tilt (-1 to 1) - affects reflection direction
+        tiltY: Float = 0f       // Gyroscope tilt (-1 to 1)
     ) {
         val center = Offset(centerX, centerY)
         val rootRadius = radius * 0.88f
@@ -34,21 +36,37 @@ object GearDrawer {
         val innerRimRadius = radius * 0.78f
         val hubRadius = radius * 0.25f
 
-        // Resolve colors based on metal type
+        // Dynamic reflection shift based on gyroscope (parallax + light direction)
+        val reflectionShiftX = tiltX * 0.18f
+        val reflectionShiftY = tiltY * 0.18f
+
+        // Resolve colors based on metal type + tilt for realistic changing reflections
         val baseGradient = when (metalType) {
             MetalType.BRASS -> Brush.radialGradient(
-                colors = listOf(AntiqueBrass.copy(alpha = 0.95f), DarkCopper, CabinetBorder),
-                center = center,
-                radius = radius
+                colors = listOf(
+                    AntiqueBrass.copy(alpha = 0.95f),
+                    DarkCopper,
+                    CabinetBorder
+                ),
+                center = Offset(centerX + reflectionShiftX * radius, centerY + reflectionShiftY * radius),
+                radius = radius * (1f + kotlin.math.abs(tiltX) * 0.3f)
             )
             MetalType.COPPER -> Brush.radialGradient(
-                colors = listOf(BrushedCopper.copy(alpha = 0.95f), DarkCopper, DarkIron),
-                center = center,
-                radius = radius
+                colors = listOf(
+                    BrushedCopper.copy(alpha = 0.95f),
+                    DarkCopper,
+                    DarkIron
+                ),
+                center = Offset(centerX + reflectionShiftX * radius, centerY + reflectionShiftY * radius),
+                radius = radius * (1f + kotlin.math.abs(tiltY) * 0.35f)
             )
             MetalType.STEEL -> Brush.radialGradient(
-                colors = listOf(Color(0xFFB0C4DE), Color(0xFF708090), DarkIron),
-                center = center,
+                colors = listOf(
+                    Color(0xFFB0C4DE),
+                    Color(0xFF708090),
+                    DarkIron
+                ),
+                center = Offset(centerX + reflectionShiftX * radius, centerY + reflectionShiftY * radius),
                 radius = radius
             )
         }
@@ -69,25 +87,21 @@ object GearDrawer {
                 for (i in 0 until teethCount) {
                     val baseAngle = i * angleStep
                     
-                    // Tooth point 1 (root)
                     val p1X = centerX + rootRadius * cos(baseAngle)
                     val p1Y = centerY + rootRadius * sin(baseAngle)
                     
-                    // Tooth point 2 (tip start)
                     val angle2 = baseAngle + angleStep * 0.25f
                     val p2X = centerX + tipRadius * cos(angle2)
                     val p2Y = centerY + tipRadius * sin(angle2)
                     
-                    // Tooth point 3 (tip end)
                     val angle3 = baseAngle + angleStep * 0.45f
                     val p3X = centerX + tipRadius * cos(angle3)
                     val p3Y = centerY + tipRadius * sin(angle3)
                     
-                    // Tooth point 4 (root end)
                     val angle4 = baseAngle + angleStep * 0.70f
                     val p4X = centerX + rootRadius * cos(angle4)
                     val p4Y = centerY + rootRadius * sin(angle4)
-
+                    
                     if (i == 0) {
                         moveTo(p1X, p1Y)
                     } else {
@@ -103,22 +117,23 @@ object GearDrawer {
             drawPath(path = teethPath, brush = baseGradient)
             drawPath(path = teethPath, color = strokeColor, style = Stroke(width = 2.5f))
 
-            // 2. Cutout inner sections (to show spokes)
-            // We draw the spokes by drawing the rim, hub, and spoke lines
-            drawCircle(color = MediumIron, radius = innerRimRadius, center = center)
-            drawCircle(color = strokeColor, radius = innerRimRadius, center = center, style = Stroke(width = 2f))
+            // 2. Inner rim + spokes (with slight parallax offset for depth)
+            val parallaxOffset = tiltX * 3f + tiltY * 2f
+            
+            drawCircle(color = MediumIron, radius = innerRimRadius, center = Offset(centerX + parallaxOffset * 0.3f, centerY + parallaxOffset * 0.2f))
+            drawCircle(color = strokeColor, radius = innerRimRadius, center = Offset(centerX + parallaxOffset * 0.3f, centerY + parallaxOffset * 0.2f), style = Stroke(width = 2f))
 
-            // Draw spokes
+            // Draw spokes with parallax
             val spokeWidth = radius * 0.12f
             for (s in 0 until spokeCount) {
                 val spokeAngle = (s * 2 * PI / spokeCount).toFloat()
                 val sCos = cos(spokeAngle)
                 val sSin = sin(spokeAngle)
                 
-                val startX = centerX + hubRadius * sCos
-                val startY = centerY + hubRadius * sSin
-                val endX = centerX + innerRimRadius * sCos
-                val endY = centerY + innerRimRadius * sSin
+                val startX = centerX + hubRadius * sCos + parallaxOffset * 0.4f
+                val startY = centerY + hubRadius * sSin + parallaxOffset * 0.3f
+                val endX = centerX + innerRimRadius * sCos + parallaxOffset * 0.4f
+                val endY = centerY + innerRimRadius * sSin + parallaxOffset * 0.3f
 
                 drawLine(
                     brush = baseGradient,
@@ -127,7 +142,6 @@ object GearDrawer {
                     strokeWidth = spokeWidth
                 )
                 
-                // Outlines for spoke depth
                 drawLine(
                     color = strokeColor,
                     start = Offset(startX, startY),
@@ -136,14 +150,17 @@ object GearDrawer {
                 )
             }
 
-            // Draw center Hub
-            drawCircle(brush = baseGradient, radius = hubRadius, center = center)
-            drawCircle(color = strokeColor, radius = hubRadius, center = center, style = Stroke(width = 2f))
+            // Center Hub with parallax
+            val hubOffsetX = parallaxOffset * 0.5f
+            val hubOffsetY = parallaxOffset * 0.4f
+            
+            drawCircle(brush = baseGradient, radius = hubRadius, center = Offset(centerX + hubOffsetX, centerY + hubOffsetY))
+            drawCircle(color = strokeColor, radius = hubRadius, center = Offset(centerX + hubOffsetX, centerY + hubOffsetY), style = Stroke(width = 2f))
             
             // Central Axle Bolt
-            drawCircle(color = DarkIron, radius = hubRadius * 0.5f, center = center)
-            drawCircle(color = strokeColor, radius = hubRadius * 0.5f, center = center, style = Stroke(width = 1.5f))
-            drawCircle(color = Color.Black, radius = hubRadius * 0.2f, center = center)
+            drawCircle(color = DarkIron, radius = hubRadius * 0.5f, center = Offset(centerX + hubOffsetX, centerY + hubOffsetY))
+            drawCircle(color = strokeColor, radius = hubRadius * 0.5f, center = Offset(centerX + hubOffsetX, centerY + hubOffsetY), style = Stroke(width = 1.5f))
+            drawCircle(color = Color.Black, radius = hubRadius * 0.2f, center = Offset(centerX + hubOffsetX, centerY + hubOffsetY))
         }
     }
 

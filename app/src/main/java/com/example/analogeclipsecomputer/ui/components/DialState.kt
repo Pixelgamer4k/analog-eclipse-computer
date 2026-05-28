@@ -22,6 +22,8 @@ fun rememberDialState(
     onAngleChange: (Float) -> Unit
 ): DialState {
     val haptic = LocalHapticFeedback.current
+    val tickPlayer = rememberMechanicalTickPlayer()
+
     return remember {
         DialState(
             initialAngle = initialAngle,
@@ -30,9 +32,10 @@ fun rememberDialState(
             triggerHaptic = {
                 try {
                     haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                } catch (e: Exception) {
-                    // Suppress haptic errors if running on devices without support
-                }
+                } catch (e: Exception) {}
+            },
+            triggerTickSound = {
+                tickPlayer.playTick(0.5f)
             }
         )
     }
@@ -42,7 +45,8 @@ class DialState(
     initialAngle: Float,
     private val tickIntervalDegrees: Float,
     private val onAngleChange: (Float) -> Unit,
-    private val triggerHaptic: () -> Unit
+    private val triggerHaptic: () -> Unit,
+    private val triggerTickSound: () -> Unit
 ) {
     var angle by mutableFloatStateOf(initialAngle)
         private set
@@ -53,10 +57,11 @@ class DialState(
         val diff = newAngle - angle
         angle = newAngle
         onAngleChange(newAngle)
-        
-        // Haptic feedback tick check
+
+        // Haptic + mechanical tick when crossing a tooth
         if (abs(angle - lastHapticAngle) >= tickIntervalDegrees) {
             triggerHaptic()
+            triggerTickSound()
             lastHapticAngle = angle
         }
     }
@@ -84,7 +89,6 @@ fun Modifier.dialDrag(
                 var currentTouchAngle = Math.toDegrees(atan2(dy.toDouble(), dx.toDouble())).toFloat()
                 if (currentTouchAngle < 0) currentTouchAngle += 360f
 
-                // Calculate angular delta with wrapping logic
                 var delta = currentTouchAngle - previousTouchAngle
                 if (delta > 180f) {
                     delta -= 360f
